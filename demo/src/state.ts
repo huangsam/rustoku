@@ -28,6 +28,10 @@ export const state = {
   isAnimatingSolve: false,
 };
 
+export function canInteractWithBoard(): boolean {
+  return state.isWasmLoaded && !state.isGenerating && !state.isAnimatingSolve;
+}
+
 // Pub-sub reactive system
 type Listener = () => void;
 const listeners = new Set<Listener>();

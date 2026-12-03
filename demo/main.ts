@@ -2,6 +2,7 @@ import { check } from "./pkg/rustoku_wasm.js";
 import {
   state,
   subscribe,
+  canInteractWithBoard,
   hydrateBoardState,
   setBoard,
   pushUndo,
@@ -41,6 +42,8 @@ import {
 import { clearSolveTrace, getSolveTrace } from "./src/trace";
 import { getDisplayedBoard } from "./src/trace-helpers";
 import { renderCurrentView, syncCandidatesButton } from "./src/render";
+import { initializeKeyboardShortcuts } from "./src/keyboard";
+import { initializeNewGameTabs } from "./src/tabs";
 import {
   closeModal,
   initializeModalAccessibility,
@@ -65,8 +68,7 @@ initializeModalAccessibility();
 // Event Listeners — Tools
 if (btnCandidates) {
   btnCandidates.onclick = () => {
-    if (!state.isWasmLoaded || state.isGenerating || state.isAnimatingSolve)
-      return;
+    if (!canInteractWithBoard()) return;
     state.showPencilMarks = !state.showPencilMarks;
     renderCurrentView();
     syncCandidatesButton();
@@ -75,8 +77,7 @@ if (btnCandidates) {
 
 if (btnCheck) {
   btnCheck.onclick = () => {
-    if (!state.isWasmLoaded || state.isGenerating || state.isAnimatingSolve)
-      return;
+    if (!canInteractWithBoard()) return;
     const boardToCheck = getDisplayedBoard(getSolveTrace(), state.currentBoard);
     const isValid = check(boardToCheck);
     if (isValid) {
@@ -90,8 +91,7 @@ if (btnCheck) {
 
 if (btnLoadBoard) {
   btnLoadBoard.onclick = () => {
-    if (!state.isWasmLoaded || state.isGenerating || state.isAnimatingSolve)
-      return;
+    if (!canInteractWithBoard()) return;
     clearSolveTrace();
     const parsed = normalizeBoardInput(inputBoard.value);
     if (!parsed) {
@@ -178,105 +178,16 @@ if (btnNewGameClose) {
   };
 }
 
-function setActiveNewGameTab(tab: "generate" | "import-export"): void {
-  if (!tabGenerate || !tabImportExport) {
-    return;
-  }
-
-  const isGenerateTab = tab === "generate";
-
-  tabGenerate.classList.toggle("active", isGenerateTab);
-  tabGenerate.setAttribute("aria-selected", String(isGenerateTab));
-  tabGenerate.tabIndex = isGenerateTab ? 0 : -1;
-
-  tabImportExport.classList.toggle("active", !isGenerateTab);
-  tabImportExport.setAttribute("aria-selected", String(!isGenerateTab));
-  tabImportExport.tabIndex = isGenerateTab ? -1 : 0;
-
-  if (tabContentGenerate) {
-    tabContentGenerate.style.display = isGenerateTab ? "block" : "none";
-    tabContentGenerate.hidden = !isGenerateTab;
-  }
-
-  if (tabContentImportExport) {
-    tabContentImportExport.style.display = isGenerateTab ? "none" : "block";
-    tabContentImportExport.hidden = isGenerateTab;
-  }
-}
-
-function moveNewGameTabFocus(direction: 1 | -1): void {
-  if (!tabGenerate || !tabImportExport) {
-    return;
-  }
-
-  const tabs = [tabGenerate, tabImportExport];
-  const currentIndex = tabs.findIndex((tab) => tab === document.activeElement);
-  const nextIndex =
-    currentIndex === -1
-      ? 0
-      : (currentIndex + direction + tabs.length) % tabs.length;
-
-  tabs[nextIndex].focus();
-  tabs[nextIndex].click();
-}
-
-if (tabGenerate) {
-  tabGenerate.onclick = () => {
-    setActiveNewGameTab("generate");
-  };
-
-  tabGenerate.onkeydown = (event) => {
-    if (event.key === "ArrowRight" || event.key === "ArrowDown") {
-      event.preventDefault();
-      moveNewGameTabFocus(1);
-      return;
-    }
-
-    if (event.key === "ArrowLeft" || event.key === "ArrowUp") {
-      event.preventDefault();
-      moveNewGameTabFocus(-1);
-      return;
-    }
-
-    if (event.key === "Home") {
-      event.preventDefault();
-      tabGenerate.focus();
-      tabGenerate.click();
-    }
-  };
-}
-
-if (tabImportExport) {
-  tabImportExport.onclick = () => {
-    setActiveNewGameTab("import-export");
-  };
-
-  tabImportExport.onkeydown = (event) => {
-    if (event.key === "ArrowRight" || event.key === "ArrowDown") {
-      event.preventDefault();
-      moveNewGameTabFocus(1);
-      return;
-    }
-
-    if (event.key === "ArrowLeft" || event.key === "ArrowUp") {
-      event.preventDefault();
-      moveNewGameTabFocus(-1);
-      return;
-    }
-
-    if (event.key === "End") {
-      event.preventDefault();
-      tabImportExport.focus();
-      tabImportExport.click();
-    }
-  };
-}
-
-setActiveNewGameTab("generate");
+initializeNewGameTabs(
+  tabGenerate,
+  tabImportExport,
+  tabContentGenerate,
+  tabContentImportExport,
+);
 
 if (btnClearBlank) {
   btnClearBlank.onclick = () => {
-    if (state.isGenerating || state.isAnimatingSolve) return;
+    if (!canInteractWithBoard()) return;
     clearSolveTrace();
     state.showPencilMarks = false;
     syncCandidatesButton();
@@ -305,104 +216,7 @@ if (btnRedo) {
   };
 }
 
-// Keyboard shortcuts & navigation handler
-document.addEventListener("keydown", (event) => {
-  if (!state.isWasmLoaded || state.isGenerating || state.isAnimatingSolve)
-    return;
-
-  const target = event.target as HTMLElement | null;
-  if (
-    target &&
-    (target.tagName === "INPUT" ||
-      target.tagName === "TEXTAREA" ||
-      target.tagName === "SELECT")
-  ) {
-    return;
-  }
-
-  // Toggle Candidates Shortcut
-  if (event.key === "c" || event.key === "C") {
-    event.preventDefault();
-    if (btnCandidates && !btnCandidates.disabled) {
-      btnCandidates.click();
-    }
-    return;
-  }
-
-  // Undo/Redo shortcuts
-  if (
-    (event.ctrlKey || event.metaKey) &&
-    event.key === "z" &&
-    !event.shiftKey
-  ) {
-    event.preventDefault();
-    undo();
-    return;
-  }
-  if (
-    ((event.ctrlKey || event.metaKey) &&
-      (event.key === "Z" || (event.shiftKey && event.key === "z"))) ||
-    (event.ctrlKey && event.key === "y")
-  ) {
-    event.preventDefault();
-    redo();
-    return;
-  }
-
-  // Escape to deselect
-  if (event.key === "Escape") {
-    state.selectedCell = null;
-    renderCurrentView();
-    return;
-  }
-
-  if (state.selectedCell === null) return;
-
-  if (/^[1-9]$/.test(event.key)) {
-    updateCell(state.selectedCell, event.key);
-    return;
-  }
-
-  if (
-    event.key === "0" ||
-    event.key === "." ||
-    event.key === "Backspace" ||
-    event.key === "Delete"
-  ) {
-    updateCell(state.selectedCell, "0");
-    return;
-  }
-
-  if (event.key === "ArrowUp") {
-    event.preventDefault();
-    state.selectedCell = (state.selectedCell - 9 + 81) % 81;
-    renderCurrentView();
-    return;
-  }
-  if (event.key === "ArrowDown") {
-    event.preventDefault();
-    state.selectedCell = (state.selectedCell + 9) % 81;
-    renderCurrentView();
-    return;
-  }
-  if (event.key === "ArrowLeft") {
-    event.preventDefault();
-    state.selectedCell =
-      state.selectedCell % 9 === 0
-        ? state.selectedCell + 8
-        : state.selectedCell - 1;
-    renderCurrentView();
-    return;
-  }
-  if (event.key === "ArrowRight") {
-    event.preventDefault();
-    state.selectedCell =
-      state.selectedCell % 9 === 8
-        ? state.selectedCell - 8
-        : state.selectedCell + 1;
-    renderCurrentView();
-  }
-});
+initializeKeyboardShortcuts();
 
 // Info Modal controls
 if (btnInfoHeader) {
@@ -449,8 +263,7 @@ async function run(): Promise<void> {
     document.querySelectorAll(".numpad-btn").forEach((btn) => {
       const button = btn as HTMLButtonElement;
       button.onclick = () => {
-        if (!state.isWasmLoaded || state.isGenerating || state.isAnimatingSolve)
-          return;
+        if (!canInteractWithBoard()) return;
         if (state.selectedCell === null) {
           showToast("Select a cell first to enter a number", "info");
           return;

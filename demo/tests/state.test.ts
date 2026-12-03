@@ -12,6 +12,7 @@ import { inputBoard, selectExportFormat } from "../src/elements";
 import {
   STORAGE_KEYS,
   state,
+  canInteractWithBoard,
   normalizeBoardInput,
   isPlacementValid,
   computeInvalidCells,
@@ -55,11 +56,30 @@ describe("state.ts module", () => {
     state.undoStack = [];
     state.redoStack = [];
     state.currentDifficulty = "custom";
+    state.isWasmLoaded = false;
+    state.isGenerating = false;
+    state.isAnimatingSolve = false;
   });
 
   afterEach(() => {
     vi.restoreAllMocks();
     vi.unstubAllGlobals();
+  });
+
+  describe("canInteractWithBoard", () => {
+    it("requires a loaded WASM runtime and idle board state", () => {
+      expect(canInteractWithBoard()).toBe(false);
+
+      state.isWasmLoaded = true;
+      expect(canInteractWithBoard()).toBe(true);
+
+      state.isGenerating = true;
+      expect(canInteractWithBoard()).toBe(false);
+
+      state.isGenerating = false;
+      state.isAnimatingSolve = true;
+      expect(canInteractWithBoard()).toBe(false);
+    });
   });
 
   describe("normalizeBoardInput", () => {
