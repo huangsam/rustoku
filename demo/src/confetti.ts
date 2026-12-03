@@ -1,4 +1,6 @@
 export function triggerConfetti(): void {
+  // The container is a temporary, non-interactive viewport overlay shared by
+  // all particles for this celebration.
   const container = document.createElement("div");
   container.style.position = "fixed";
   container.style.top = "0";
@@ -41,6 +43,8 @@ export function triggerConfetti(): void {
     particle.style.transition = `transform ${duration}s cubic-bezier(0.25, 0.46, 0.45, 0.94) ${delay}s, opacity ${duration}s ease ${delay}s`;
     container.appendChild(particle);
 
+    // Waiting two frames ensures the initial position is committed before
+    // starting the CSS transform, preserving a downward particle transition.
     requestAnimationFrame(() => {
       requestAnimationFrame(() => {
         particle.style.transform = `translate3d(${drift}px, ${window.innerHeight + 50}px, 0) rotate(${Math.random() * 720}deg)`;
