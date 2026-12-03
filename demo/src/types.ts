@@ -1,5 +1,7 @@
 export type HighlightMode = "none" | "clue" | "solved";
 
+// CandidateGrid is indexed as [row][column][candidate], with candidates in
+// ascending numeric order.
 export type CandidateGrid = number[][][];
 
 export interface CandidateChange {

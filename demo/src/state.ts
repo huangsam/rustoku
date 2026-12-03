@@ -9,6 +9,8 @@ export const STORAGE_KEYS = {
   redoStack: "rustoku-redo-stack",
 };
 
+// A snapshot must preserve board values and clue status together.
+// Both arrays are 81 cells, and snapshot stacks may only contain this shape.
 type BoardSnapshot = { board: string; givens: boolean[] };
 
 // Global reactive state object
@@ -28,6 +30,8 @@ export const state = {
   isAnimatingSolve: false,
 };
 
+// Board interaction is allowed only after WASM initialization and while no
+// operation is generating or animating a solve.
 export function canInteractWithBoard(): boolean {
   return state.isWasmLoaded && !state.isGenerating && !state.isAnimatingSolve;
 }
@@ -222,6 +226,8 @@ export function pushUndo(): void {
     board: state.currentBoard,
     givens: [...state.givenMask],
   });
+  // Undo stack entries are independent snapshots; redo is invalidated after
+  // a new board change.
   if (state.undoStack.length > 50) state.undoStack.shift();
   state.redoStack = [];
 }
@@ -234,6 +240,8 @@ export function setBoard(
     clearSelection?: boolean;
   },
 ): void {
+  // Keep invalidity, subscribers, exported input, and persistence derived from
+  // one board assignment so stale UI state cannot outlive a board change.
   state.currentBoard = boardStr;
   if (options?.setAsGiven) {
     state.givenMask = state.currentBoard.split("").map((ch) => ch !== "0");
