@@ -17,7 +17,6 @@ export function animateSolve(solvedBoard: string): void {
   if (state.isAnimatingSolve || state.isGenerating) return;
   state.isAnimatingSolve = true;
 
-  // Gather all empty indices that need to be solved
   const indicesToSolve: number[] = [];
   for (let i = 0; i < 81; i++) {
     if (state.currentBoard[i] === "0" && solvedBoard[i] !== "0") {
@@ -26,7 +25,6 @@ export function animateSolve(solvedBoard: string): void {
   }
 
   if (indicesToSolve.length === 0) {
-    // Already solved
     setBoard(solvedBoard, { highlightMode: "solved" });
     showToast("Sudoku board solved instantly!", "success");
     state.isAnimatingSolve = false;
@@ -69,7 +67,6 @@ export function animateSolve(solvedBoard: string): void {
       currentStepIndex++;
     }
 
-    // Update board in-place step-by-step
     state.currentBoard = boardChars.join("");
     recomputeInvalidCells();
     notify();
@@ -79,7 +76,6 @@ export function animateSolve(solvedBoard: string): void {
   }, intervalTime);
 }
 
-// Wire Event Listeners
 if (btnSolve) {
   btnSolve.onclick = () => {
     if (!state.isWasmLoaded || state.isGenerating || state.isAnimatingSolve)
