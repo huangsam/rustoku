@@ -1,6 +1,8 @@
 import type { CandidateGrid, SolveTraceStep, SolveTraceState } from "./types";
 
 export function getTraceCellIndex(step: SolveTraceStep): number | null {
+  // A direct cell index takes precedence; row/column is the fallback representation
+  // used for traces that predate or omit the flattened index.
   if (typeof step.cell === "number") {
     return step.cell >= 0 && step.cell < 81 ? step.cell : null;
   }
@@ -125,6 +127,8 @@ export function buildTraceBoard(
   currentStep: number,
   solvedBoard: string,
 ): string {
+  // The trace boundaries represent the initial board, solved board, or the
+  // cumulative placement replay for a selected step.
   if (steps.length === 0) return solvedBoard;
   if (currentStep < 0) return initialBoard;
   if (currentStep >= steps.length - 1) return solvedBoard;
@@ -149,6 +153,8 @@ export function buildTraceCandidateGrid(
   steps: SolveTraceStep[],
   currentStep: number,
 ): CandidateGrid {
+  // Candidate playback is cumulative: each change replaces a cell with the
+  // post-change candidate array, and elimination steps may affect no placement.
   const grid = cloneCandidateGrid(initialCandidateGrid);
 
   if (currentStep < 0) {
