@@ -52,6 +52,8 @@ pub struct Rustoku {
     pub candidates: Candidates,
     /// Techniques used during the initial phase of solving.
     pub techniques: TechniqueFlags,
+    /// Maximum number of solutions to return from bounded solve methods.
+    pub(crate) max_solutions: usize,
 }
 
 impl Rustoku {
@@ -68,31 +70,22 @@ impl Rustoku {
     /// assert!(solver.is_ok());
     /// ```
     pub fn new(initial_board: Board) -> Result<Self, RustokuError> {
-        let board = initial_board; // Now takes a Board directly
+        let board = initial_board;
         let mut masks = Masks::new();
         let mut candidates = Candidates::new();
 
-        // 1. Constraint Mask Initialization & Duplicate Validation
-        // Iterate through all 81 cells of the initial board. For each pre-filled clue,
-        // verify that it does not violate row, column, or 3x3 box uniqueness constraints.
         for r in 0..9 {
             for c in 0..9 {
                 let num = board.get(r, c);
                 if num != 0 {
-                    // Check if bit (1 << (num - 1)) is already set in this row, col, or box
                     if !masks.is_safe(r, c, num) {
                         return Err(RustokuError::DuplicateValues);
                     }
-                    // Register the clue in the row, column, and box bitmasks
                     masks.add_number(r, c, num);
                 }
             }
         }
 
-        // 2. Candidate Cache Forward-Checking Initialization
-        // For each empty cell, compute its candidate bitmask:
-        // ~(row_mask | col_mask | box_mask) & 0x01FF.
-        // Bit (v - 1) is set if and only if digit v (1..=9) is currently valid at (r, c).
         for r in 0..9 {
             for c in 0..9 {
                 if board.is_empty(r, c) {
@@ -106,6 +99,7 @@ impl Rustoku {
             masks,
             candidates,
             techniques: TechniqueFlags::EASY, // Default
+            max_solutions: 0,
         })
     }
 
@@ -230,11 +224,10 @@ impl Rustoku {
     /// Clears a digit from the board and recalculates affected candidate sets during backtracking.
     #[inline]
     pub(super) fn remove_number(&mut self, r: usize, c: usize, num: u8) {
-        self.board.set(r, c, 0); // Set back to empty
+        self.board.set(r, c, 0);
         self.masks.remove_number(r, c, num);
         self.candidates
             .update_affected_cells(r, c, &self.masks, &self.board);
-        // Note: `update_affected_cells` will recalculate candidates for the removed cell.
     }
 
     /// Recursive depth-first backtracking search guided by MRV and forward checking.
@@ -338,6 +331,13 @@ impl Rustoku {
     /// assert_eq!(solutions.len(), 1);
     /// ```
     pub fn solve_until(&mut self, bound: usize) -> Vec<Solution> {
+        let bound = if bound == 0 {
+            self.max_solutions
+        } else if self.max_solutions == 0 {
+            bound
+        } else {
+            bound.min(self.max_solutions)
+        };
         let mut solutions = Vec::new();
         let mut path = SolvePath::default();
 
@@ -470,7 +470,7 @@ impl Rustoku {
             return solutions;
         }
 
-        self.solve_until_recursive(&mut solutions, &mut path, 0);
+        self.solve_until_recursive(&mut solutions, &mut path, self.max_solutions);
         solutions
     }
 
@@ -497,7 +497,7 @@ impl Rustoku {
 pub struct RustokuBuilder {
     board: Option<Board>,
     techniques: TechniqueFlags,
-    max_solutions: Option<usize>,
+    max_solutions: usize,
 }
 
 impl RustokuBuilder {
@@ -506,18 +506,10 @@ impl RustokuBuilder {
         RustokuBuilder {
             board: None,
             techniques: TechniqueFlags::EASY,
-            max_solutions: None,
+            max_solutions: 0,
         }
     }
-}
 
-impl Default for RustokuBuilder {
-    fn default() -> Self {
-        Self::new()
-    }
-}
-
-impl RustokuBuilder {
     /// Provide the initial `Board` for the solver.
     pub fn board(mut self, board: Board) -> Self {
         self.board = Some(board);
@@ -537,9 +529,9 @@ impl RustokuBuilder {
         self
     }
 
-    /// Optionally hint the builder with a maximum number of solutions.
+    /// Limit solution-producing methods to at most `max` solutions.
     pub fn max_solutions(mut self, max: usize) -> Self {
-        self.max_solutions = Some(max);
+        self.max_solutions = max;
         self
     }
 
@@ -560,9 +552,14 @@ impl RustokuBuilder {
         let board = self.board.unwrap_or_default();
         let mut r = Rustoku::new(board)?;
         r.techniques = self.techniques;
-        // If the user provided a max_solutions hint, we store it in techniques as not applicable
-        // for now; the builder primarily configures creation state.
+        r.max_solutions = self.max_solutions;
         Ok(r)
+    }
+}
+
+impl Default for RustokuBuilder {
+    fn default() -> Self {
+        Self::new()
     }
 }
 
@@ -589,6 +586,7 @@ mod tests {
             .max_solutions(5);
         let solver = builder.build().expect("build solver");
         assert_eq!(solver.techniques, TechniqueFlags::all());
+        assert_eq!(solver.max_solutions, 5);
     }
 
     #[test]
@@ -674,6 +672,18 @@ mod tests {
             solutions.len(),
             "Expected two solutions for the given board"
         );
+    }
+
+    #[test]
+    fn test_builder_max_solutions_limits_solve_all() {
+        let mut rustoku = Rustoku::builder()
+            .board_from_str(TWO_PUZZLE)
+            .expect("valid board string")
+            .max_solutions(1)
+            .build()
+            .expect("build solver");
+        let solutions = rustoku.solve_all();
+        assert_eq!(1, solutions.len());
     }
 
     #[test]

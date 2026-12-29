@@ -14,6 +14,7 @@ pub struct Solutions {
     path: SolvePath,
     stack: Vec<Frame>,
     finished: bool,
+    yielded: usize,
 }
 
 /// Represents an active level in the explicit depth-first backtracking search stack.
@@ -80,6 +81,7 @@ impl Solutions {
             path,
             stack,
             finished,
+            yielded: 0,
         }
     }
 }
@@ -89,7 +91,9 @@ impl Iterator for Solutions {
 
     /// Advances the explicit DFS stack to discover and yield the next valid solution.
     fn next(&mut self) -> Option<Self::Item> {
-        if self.finished {
+        if self.finished
+            || (self.solver.max_solutions > 0 && self.yielded >= self.solver.max_solutions)
+        {
             return None;
         }
 
@@ -113,6 +117,7 @@ impl Iterator for Solutions {
                         board: self.solver.board,
                         solve_path: self.path.clone(),
                     };
+                    self.yielded += 1;
                     self.finished = true;
                     return Some(sol);
                 }
@@ -176,6 +181,7 @@ impl Iterator for Solutions {
                         board: self.solver.board,
                         solve_path: self.path.clone(),
                     };
+                    self.yielded += 1;
                     return Some(solution);
                 }
             }
