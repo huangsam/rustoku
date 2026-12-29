@@ -92,6 +92,14 @@ impl TryFrom<&str> for Board {
     type Error = RustokuError;
 
     fn try_from(s: &str) -> Result<Self, Self::Error> {
+        s.parse()
+    }
+}
+
+impl std::str::FromStr for Board {
+    type Err = RustokuError;
+
+    fn from_str(s: &str) -> Result<Self, Self::Err> {
         if s.len() != 81 {
             return Err(RustokuError::InvalidInputLength);
         }
@@ -147,7 +155,7 @@ mod tests {
 
     #[test]
     fn test_try_from_with_valid_input() {
-        let rustoku = Board::try_from(UNIQUE_PUZZLE);
+        let rustoku = UNIQUE_PUZZLE.parse::<Board>();
         assert!(rustoku.is_ok());
     }
 
