@@ -26,7 +26,6 @@ impl HiddenQuads {
     ) -> bool {
         let mut eliminations_made = false;
 
-        // Step 1: Iterate over all 4-digit candidate combinations (n1, n2, n3, n4)
         for n1_val in 1..=6 {
             for n2_val in (n1_val + 1)..=7 {
                 for n3_val in (n2_val + 1)..=8 {
@@ -37,7 +36,6 @@ impl HiddenQuads {
                         let n4_bit = 1 << (n4_val - 1);
                         let quad_mask = n1_bit | n2_bit | n3_bit | n4_bit;
 
-                        // Step 2: Find cells in the unit containing each candidate
                         let cells1 = Self::find_cells_with_candidate(unit_cells, n1_bit, prop);
                         let cells2 = Self::find_cells_with_candidate(unit_cells, n2_bit, prop);
                         let cells3 = Self::find_cells_with_candidate(unit_cells, n3_bit, prop);
@@ -56,7 +54,6 @@ impl HiddenQuads {
                             continue;
                         }
 
-                        // Step 3: Compute the unique union of cells across all four digits
                         let mut all_cells = cells1.clone();
                         all_cells.extend(cells2.iter());
                         all_cells.extend(cells3.iter());
@@ -64,7 +61,6 @@ impl HiddenQuads {
                         all_cells.sort_unstable();
                         all_cells.dedup();
 
-                        // Step 4: If the union consists of exactly 4 cells, eliminate all other candidates from them
                         if all_cells.len() == 4 {
                             eliminations_made |= Self::eliminate_other_candidates_from_cells(
                                 prop, &all_cells, quad_mask, flags, path,
@@ -118,7 +114,6 @@ impl TechniqueRule for HiddenQuads {
     fn apply(&self, prop: &mut TechniquePropagator, path: &mut SolvePath) -> bool {
         let mut overall_eliminations_made = false;
 
-        // Step 1: Scan all rows for hidden quads
         for i in 0..9 {
             let cells = units::row_cells(i);
             if Self::process_unit_for_hidden_quads(prop, &cells, path, self.flags()) {
@@ -126,7 +121,6 @@ impl TechniqueRule for HiddenQuads {
             }
         }
 
-        // Step 2: Scan all columns for hidden quads
         for i in 0..9 {
             let cells = units::col_cells(i);
             if Self::process_unit_for_hidden_quads(prop, &cells, path, self.flags()) {
@@ -134,7 +128,6 @@ impl TechniqueRule for HiddenQuads {
             }
         }
 
-        // Step 3: Scan all 3x3 boxes for hidden quads
         for i in 0..9 {
             let cells = units::box_cells(i);
             if Self::process_unit_for_hidden_quads(prop, &cells, path, self.flags()) {
@@ -176,7 +169,6 @@ mod tests {
             "Expected HIDDEN_QUADS technique to be used in solution path"
         );
 
-        // Verify that initial clues were not altered
         let original = crate::core::Board::try_from(s).unwrap();
         for r in 0..9 {
             for c in 0..9 {

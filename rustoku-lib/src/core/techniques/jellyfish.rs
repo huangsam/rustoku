@@ -23,12 +23,10 @@ impl Jellyfish {
         path: &mut SolvePath,
         flags: crate::core::TechniqueFlags,
     ) -> bool {
-        // Step 1: Collect eligible base rows with 2 to 4 candidate positions
         let eligible_rows = Self::find_eligible_units(prop, candidate_bit, units::UnitType::Row);
 
         let mut eliminations_made = false;
 
-        // Step 2: Test all distinct 4-row tuples (r1, r2, r3, r4)
         for i in 0..eligible_rows.len() {
             for j in (i + 1)..eligible_rows.len() {
                 for k in (j + 1)..eligible_rows.len() {
@@ -38,7 +36,6 @@ impl Jellyfish {
                         let (r3, ref cols3) = eligible_rows[k];
                         let (r4, ref cols4) = eligible_rows[l];
 
-                        // Step 3: Compute the union bitmask of candidate columns across the 4 rows
                         let mut col_set: u16 = 0;
                         for &c in cols1
                             .iter()
@@ -57,7 +54,6 @@ impl Jellyfish {
                             let cols: Vec<usize> =
                                 (0..9).filter(|&c| col_set & (1 << c) != 0).collect();
 
-                            // Step 4: Eliminate candidate from cover columns outside the 4 defining rows
                             for &col in &cols {
                                 for row in 0..9 {
                                     if !defining_rows.contains(&row)
@@ -90,12 +86,10 @@ impl Jellyfish {
         path: &mut SolvePath,
         flags: crate::core::TechniqueFlags,
     ) -> bool {
-        // Step 1: Collect eligible base columns with 2 to 4 candidate positions
         let eligible_cols = Self::find_eligible_units(prop, candidate_bit, units::UnitType::Column);
 
         let mut eliminations_made = false;
 
-        // Step 2: Test all distinct 4-column tuples (c1, c2, c3, c4)
         for i in 0..eligible_cols.len() {
             for j in (i + 1)..eligible_cols.len() {
                 for k in (j + 1)..eligible_cols.len() {
@@ -105,7 +99,6 @@ impl Jellyfish {
                         let (c3, ref rows3) = eligible_cols[k];
                         let (c4, ref rows4) = eligible_cols[l];
 
-                        // Step 3: Compute the union bitmask of candidate rows across the 4 columns
                         let mut row_set: u16 = 0;
                         for &r in rows1
                             .iter()
@@ -124,7 +117,6 @@ impl Jellyfish {
                             let rows: Vec<usize> =
                                 (0..9).filter(|&r| row_set & (1 << r) != 0).collect();
 
-                            // Step 4: Eliminate candidate from cover rows outside the 4 defining columns
                             for &row in &rows {
                                 for col in 0..9 {
                                     if !defining_cols.contains(&col)
@@ -254,7 +246,6 @@ mod tests {
             );
         }
 
-        // Verify that initial clues were not altered
         let original = crate::core::Board::try_from(s).unwrap();
         for r in 0..9 {
             for c in 0..9 {

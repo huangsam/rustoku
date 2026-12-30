@@ -27,7 +27,6 @@ impl TechniqueRule for HiddenSingles {
              prop: &mut TechniquePropagator,
              path: &mut SolvePath| {
                 let mut unit_placement_made = false;
-                // Step 1: For each candidate digit 1..=9, count occurrences within the unit
                 for cand_val in 1..=9 {
                     let cand_bit = 1 << (cand_val - 1);
                     let mut potential_cell: Option<(usize, usize)> = None;
@@ -43,7 +42,6 @@ impl TechniqueRule for HiddenSingles {
                         }
                     }
 
-                    // Step 2: If the candidate appears in exactly one cell in the unit, place it
                     if cand_occurrences == 1
                         && let Some((r, c)) = potential_cell
                         && prop.board.is_empty(r, c)
@@ -55,7 +53,6 @@ impl TechniqueRule for HiddenSingles {
                 unit_placement_made
             };
 
-        // Step 3: Scan all 9 rows for hidden singles
         for r in 0..9 {
             let cells = units::row_cells(r);
             if check_unit_hidden_singles(&cells, prop, path) {
@@ -63,7 +60,6 @@ impl TechniqueRule for HiddenSingles {
             }
         }
 
-        // Step 4: Scan all 9 columns for hidden singles
         for c in 0..9 {
             let cells = units::col_cells(c);
             if check_unit_hidden_singles(&cells, prop, path) {
@@ -71,7 +67,6 @@ impl TechniqueRule for HiddenSingles {
             }
         }
 
-        // Step 5: Scan all 9 3x3 boxes for hidden singles
         for box_idx in 0..9 {
             let cells = units::box_cells(box_idx);
             if check_unit_hidden_singles(&cells, prop, path) {
@@ -131,7 +126,6 @@ mod tests {
             );
         }
 
-        // Verify that initial clues were not altered
         let original = crate::core::Board::try_from(s).unwrap();
         for r in 0..9 {
             for c in 0..9 {

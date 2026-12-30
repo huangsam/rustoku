@@ -77,14 +77,12 @@ impl TryFrom<[u8; 81]> for Board {
     fn try_from(bytes: [u8; 81]) -> Result<Self, Self::Error> {
         let mut board = [[0u8; 9]; 9];
         for i in 0..81 {
-            // Validate that numbers are within 0-9 if you want strictness here,
-            // though Rustoku::new will validate initial state safety.
             if bytes[i] > 9 {
-                return Err(RustokuError::InvalidInputCharacter); // Or a more specific error
+                return Err(RustokuError::InvalidInputCharacter);
             }
             board[i / 9][i % 9] = bytes[i];
         }
-        Ok(Board::new(board)) // Construct the board
+        Ok(Board::new(board))
     }
 }
 
@@ -111,7 +109,6 @@ impl std::str::FromStr for Board {
                 _ => return Err(RustokuError::InvalidInputCharacter),
             }
         }
-        // Now use the TryFrom<[u8; 81]> for board
         bytes.try_into()
     }
 }
@@ -161,14 +158,14 @@ mod tests {
 
     #[test]
     fn test_try_from_with_invalid_length() {
-        let s = "530070000"; // Too short
+        let s = "530070000";
         let rustoku = Board::try_from(s);
         assert_eq!(rustoku, Err(RustokuError::InvalidInputLength));
     }
 
     #[test]
     fn test_try_from_with_invalid_character() {
-        let s = "53007000060019500009800006080006000340080300170002000606000028000041900500008007X"; // 'X'
+        let s = "53007000060019500009800006080006000340080300170002000606000028000041900500008007X";
         let rustoku = Board::try_from(s);
         assert_eq!(rustoku, Err(RustokuError::InvalidInputCharacter));
     }

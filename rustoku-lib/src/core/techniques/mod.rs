@@ -1,6 +1,6 @@
 //! Human deduction techniques and deterministic constraint propagation.
 //!
-//! Provides the [`TechniquePropagator`] mediator and implementations for all 13
+//! Provides the [`TechniquePropagator`] mediator and implementations for all 17
 //! standard Sudoku solving techniques, registered and evaluated in ascending difficulty order.
 
 use crate::core::{SolvePath, SolveStep};
@@ -92,19 +92,16 @@ impl<'a> TechniquePropagator<'a> {
         flags: TechniqueFlags,
         path: &mut SolvePath,
     ) {
-        // Step 1 & 2: Update board cell and constraint masks
         self.board.set(r, c, num);
         self.masks.add_number(r, c, num);
 
-        // Step 3: Compute telemetry for step logging before candidate cache is updated
+        // Compute telemetry before the candidate cache is updated.
         let affected_cells_count = self.count_affected_cells(r, c, num);
         let candidates_eliminated_count = self.count_candidates_eliminated(r, c, num);
 
-        // Step 4: Propagate constraint to peer cells (removing `num` from their candidate bitmasks)
         self.candidates
             .update_affected_cells(r, c, self.masks, self.board);
 
-        // Step 5: Record placement in the solve path
         let step_number = path.steps.len() as u32;
         let difficulty_point = Self::difficulty_for_technique(flags);
 
@@ -122,9 +119,7 @@ impl<'a> TechniquePropagator<'a> {
 
     /// Reverses a number placement and restores peer candidates during propagation rollback.
     fn remove_and_update(&mut self, r: usize, c: usize, num: u8) {
-        // Reset board cell to empty
         self.board.set(r, c, 0);
-        // Clear digit bit from row, column, and box constraint masks
         self.masks.remove_number(r, c, num);
         // Recalculate candidates for peer cells as well as the newly-emptied cell (r, c)
         self.candidates
@@ -141,11 +136,9 @@ impl<'a> TechniquePropagator<'a> {
         path: &mut SolvePath,
     ) -> bool {
         let initial_mask = self.candidates.get(r, c);
-        // Clear the specific candidate bit using bitwise AND-NOT
         let refined_mask = initial_mask & !candidate_bit;
         self.candidates.set(r, c, refined_mask);
 
-        // Convert the candidate bit back to the digit (1-9) via 0-indexed trailing zeros + 1
         let num = candidate_bit.trailing_zeros() as u8 + 1;
         let step_number = path.steps.len() as u32;
         let difficulty_point = Self::difficulty_for_technique(flags);
@@ -156,12 +149,11 @@ impl<'a> TechniquePropagator<'a> {
             value: num,
             flags,
             step_number,
-            candidates_eliminated: 1, // Single candidate was eliminated
-            related_cell_count: 1,    // At minimum, this cell is affected
+            candidates_eliminated: 1,
+            related_cell_count: 1,
             difficulty_point,
         });
 
-        // Return true if the mask actually changed
         initial_mask != refined_mask
     }
 
@@ -175,16 +167,13 @@ impl<'a> TechniquePropagator<'a> {
         path: &mut SolvePath,
     ) -> bool {
         let initial_mask = self.candidates.get(r, c);
-        // Clear all bits present in elimination_mask
         let refined_mask = initial_mask & !elimination_mask;
         self.candidates.set(r, c, refined_mask);
 
-        // Determine which candidate bits were actually present before elimination
         let eliminated_mask = initial_mask & elimination_mask;
         let eliminated_count = eliminated_mask.count_ones();
         let difficulty_point = Self::difficulty_for_technique(flags);
 
-        // Log each individual eliminated candidate digit to the solve path
         for candidate in 1..=9 {
             let candidate_bit = 1 << (candidate - 1);
             if (eliminated_mask & candidate_bit) != 0 {
@@ -202,7 +191,6 @@ impl<'a> TechniquePropagator<'a> {
             }
         }
 
-        // Return true if any candidate was eliminated
         initial_mask != refined_mask
     }
 
@@ -212,21 +200,19 @@ impl<'a> TechniquePropagator<'a> {
         let box_r = (r / 3) * 3;
         let box_c = (c / 3) * 3;
 
-        // 1. Count empty cells in the same row (excluding the target cell itself)
         for col in 0..9 {
             if col != c && self.board.is_empty(r, col) {
                 count += 1;
             }
         }
 
-        // 2. Count empty cells in the same column (excluding the target cell itself)
         for row in 0..9 {
             if row != r && self.board.is_empty(row, c) {
                 count += 1;
             }
         }
 
-        // 3. Count empty cells in the same 3x3 box, deduplicating cells already counted above
+        // Exclude row/col peers already counted above.
         for br in box_r..box_r + 3 {
             for bc in box_c..box_c + 3 {
                 if br != r && bc != c && self.board.is_empty(br, bc) {
@@ -245,21 +231,19 @@ impl<'a> TechniquePropagator<'a> {
         let box_c = (c / 3) * 3;
         let candidate_bit = 1u16 << (num - 1);
 
-        // 1. Count peer cells in the same row containing candidate `num`
         for col in 0..9 {
             if col != c && (self.candidates.get(r, col) & candidate_bit) != 0 {
                 count += 1;
             }
         }
 
-        // 2. Count peer cells in the same column containing candidate `num`
         for row in 0..9 {
             if row != r && (self.candidates.get(row, c) & candidate_bit) != 0 {
                 count += 1;
             }
         }
 
-        // 3. Count peer cells in the 3x3 box containing candidate `num`, excluding row/col peers
+        // Exclude row/col peers already counted above.
         for br in box_r..box_r + 3 {
             for bc in box_c..box_c + 3 {
                 if br != r && bc != c && (self.candidates.get(br, bc) & candidate_bit) != 0 {

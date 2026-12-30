@@ -152,18 +152,15 @@ impl BoardGenerator {
             return Err(RustokuError::InvalidClueCount);
         }
 
-        // 1. Generate a complete, randomized, valid 81-cell solved board
         let mut rustoku = Rustoku::new(Board::default())?;
         let solution = rustoku
             .solve_random()
             .ok_or(RustokuError::DuplicateValues)?;
         let mut board = solution.board;
 
-        // 2. Partition all 81 cells into symmetry groups
         let mut visited = [[false; 9]; 9];
         let mut groups = Vec::new();
 
-        // Iterate in a deterministic but shuffled order to ensure variety
         let mut cells: Vec<(usize, usize)> = board.iter_cells().collect();
         cells.shuffle(&mut rng());
 
@@ -177,12 +174,10 @@ impl BoardGenerator {
             }
         }
 
-        // Re-shuffle groups to ensure we don't always try to remove the same regions first
         groups.shuffle(&mut rng());
 
         let mut clues = 81;
 
-        // 3. Iteratively carve out clues while maintaining a unique solution
         for group in groups {
             if clues <= self.num_clues {
                 break;
@@ -212,17 +207,14 @@ impl BoardGenerator {
 
             // Uniqueness check: fast solution count without constructing Solution objects
             if Rustoku::new(board)?.count_solutions_until(2) != 1 {
-                // More than 1 solution found (or 0): restore clues to maintain uniqueness
                 for &(r, c, val) in active_group {
                     board.cells[r][c] = val;
                 }
             } else {
-                // Successfully removed clues while maintaining unique solvability
                 clues -= group_clues_count;
             }
         }
 
-        // Final safety check to ensure generated board is valid and uniquely solvable
         if Rustoku::new(board)?.count_solutions_until(2) != 1 {
             return Err(RustokuError::GenerateFailure);
         }

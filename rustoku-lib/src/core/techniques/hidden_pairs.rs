@@ -29,18 +29,15 @@ impl HiddenPairs {
     ) -> bool {
         let mut eliminations_made = false;
 
-        // Step 1: Check each pair of candidate digits (n1, n2)
         for n1_val in 1..=9 {
             for n2_val in (n1_val + 1)..=9 {
                 let n1_bit = 1 << (n1_val - 1);
                 let n2_bit = 1 << (n2_val - 1);
                 let pair_mask = n1_bit | n2_bit; // The candidates we want to KEEP
 
-                // Step 2: Find cells in the unit containing each candidate
                 let cells_with_n1 = Self::find_cells_with_candidate(unit_cells, n1_bit, prop);
                 let cells_with_n2 = Self::find_cells_with_candidate(unit_cells, n2_bit, prop);
 
-                // Step 3: Check if both candidates appear in exactly 2 cells and those cells match
                 if cells_with_n1.len() == 2
                     && cells_with_n2.len() == 2
                     && cells_with_n1 == cells_with_n2
@@ -106,7 +103,6 @@ impl TechniqueRule for HiddenPairs {
     fn apply(&self, prop: &mut TechniquePropagator, path: &mut SolvePath) -> bool {
         let mut overall_eliminations_made = false;
 
-        // Step 1: Scan all rows for hidden pairs
         for i in 0..9 {
             let cells = units::row_cells(i);
             if Self::process_unit_for_hidden_pairs(prop, &cells, path, self.flags()) {
@@ -114,7 +110,6 @@ impl TechniqueRule for HiddenPairs {
             }
         }
 
-        // Step 2: Scan all columns for hidden pairs
         for i in 0..9 {
             let cells = units::col_cells(i);
             if Self::process_unit_for_hidden_pairs(prop, &cells, path, self.flags()) {
@@ -122,7 +117,6 @@ impl TechniqueRule for HiddenPairs {
             }
         }
 
-        // Step 3: Scan all 3x3 boxes for hidden pairs
         for i in 0..9 {
             let cells = units::box_cells(i);
             if Self::process_unit_for_hidden_pairs(prop, &cells, path, self.flags()) {
@@ -183,7 +177,6 @@ mod tests {
             );
         }
 
-        // Verify that initial clues were not altered
         let original = crate::core::Board::try_from(s).unwrap();
         for r in 0..9 {
             for c in 0..9 {

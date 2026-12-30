@@ -19,16 +19,12 @@ impl TechniqueRule for NakedSingles {
     fn apply(&self, prop: &mut TechniquePropagator, path: &mut SolvePath) -> bool {
         let mut placements_made = false;
 
-        // Step 1: Scan all cells across the grid
         for r in 0..9 {
             for c in 0..9 {
-                // Step 2: For each empty cell, check if exactly one candidate remains
                 if prop.board.is_empty(r, c) {
                     let cand_mask = prop.candidates.get(r, c);
                     if cand_mask.count_ones() == 1 {
-                        // Step 3: Extract the single digit using bit manipulation (1-based index)
                         let num = cand_mask.trailing_zeros() as u8 + 1;
-                        // Step 4: Place the digit and propagate constraints across row, col, and box
                         prop.place_and_update(r, c, num, self.flags(), path);
                         placements_made = true;
                     }
@@ -76,7 +72,6 @@ mod tests {
             placements
         );
 
-        // Verify that initial clues were not altered
         let original = crate::core::Board::try_from(s).unwrap();
         for r in 0..9 {
             for c in 0..9 {

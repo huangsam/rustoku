@@ -15,7 +15,6 @@ pub fn solve_csv_file(
         TechniqueFlags::EASY
     };
 
-    // Open the input CSV file
     let file = std::fs::File::open(file_path)
         .map_err(|e| format!("Failed to open file '{file_path}': {e}"))?;
     let mut reader = csv::Reader::from_reader(file);
@@ -25,7 +24,6 @@ pub fn solve_csv_file(
     let mut unsolvable = 0u32;
     let mut results_vec = Vec::new();
 
-    // Get headers to determine if solutions column exists
     let headers = reader
         .headers()
         .map_err(|e| format!("Failed to read CSV headers: {e}"))?
@@ -37,15 +35,12 @@ pub fn solve_csv_file(
             result.map_err(|e| format!("Failed to read CSV record at line {}: {e}", total + 2))?;
         total += 1;
 
-        // Get the puzzle (quizzes column)
         let puzzle = record.get(0).unwrap_or("");
 
-        // Skip empty puzzles
         if puzzle.is_empty() {
             continue;
         }
 
-        // Try to solve the puzzle
         let solution = Rustoku::builder()
             .board_from_str(puzzle)
             .and_then(|b| b.techniques(techniques).build())
@@ -56,7 +51,6 @@ pub fn solve_csv_file(
             Some(solution) => {
                 solved += 1;
                 if !stats_only {
-                    // Convert board to 81-character string
                     let mut solution_str = String::with_capacity(81);
                     for r in 0..9 {
                         for c in 0..9 {
@@ -66,7 +60,6 @@ pub fn solve_csv_file(
 
                     let puzzle_clean = puzzle.replace(' ', "");
 
-                    // Check if expected solution exists and matches
                     if has_solutions && record.len() > 1 {
                         let expected = record.get(1).unwrap_or("").replace(' ', "");
                         let matches = solution_str == expected;
@@ -88,15 +81,12 @@ pub fn solve_csv_file(
             }
         }
 
-        // Progress indicator for large files
         if total.is_multiple_of(10000) {
             eprintln!("📊 Processed {total} puzzles... ({solved} solved, {unsolvable} unsolvable)");
         }
     }
 
-    // Output results
     if let Some(out_path) = output_path {
-        // Write to file
         let mut out_file = std::fs::File::create(&out_path)
             .map_err(|e| format!("Failed to create output file '{out_path}': {e}"))?;
 
@@ -118,7 +108,6 @@ pub fn solve_csv_file(
 
         println!("✅ Results written to {out_path}");
     } else if !stats_only {
-        // Write to stdout
         if has_solutions {
             println!("quizzes,solutions,match");
             for (puzzle, solution, matches) in &results_vec {
@@ -132,7 +121,6 @@ pub fn solve_csv_file(
         }
     }
 
-    // Always print statistics
     let unsolvable_pct = if total > 0 {
         (unsolvable as f64 / total as f64) * 100.0
     } else {

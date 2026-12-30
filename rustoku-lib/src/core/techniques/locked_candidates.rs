@@ -35,11 +35,9 @@ impl LockedCandidates {
     ) -> bool {
         let mut eliminations_made = false;
 
-        // Step 1: Check each candidate digit 1..=9
         for candidate in 1..=9 {
             let candidate_bit = 1 << (candidate - 1);
 
-            // Step 2: Track which 3x3 boxes in this row contain the candidate
             // box_mask uses bits 0..=8 to represent the 9 boxes
             let mut box_mask: u16 = 0;
             let mut found_any = false;
@@ -54,8 +52,8 @@ impl LockedCandidates {
                 }
             }
 
-            // Step 3: If candidate appears in exactly one box within this row,
-            // eliminate it from other cells in that box outside this row
+            // If candidate appears in exactly one box within this row,
+            // eliminate it from other cells in that box outside this row.
             if found_any && box_mask.count_ones() == 1 {
                 let box_idx = box_mask.trailing_zeros() as usize;
                 let start_row = (box_idx / 3) * 3;
@@ -91,11 +89,9 @@ impl LockedCandidates {
     ) -> bool {
         let mut eliminations_made = false;
 
-        // Step 1: Check each candidate digit 1..=9
         for candidate in 1..=9 {
             let candidate_bit = 1 << (candidate - 1);
 
-            // Step 2: Track which 3x3 boxes in this column contain the candidate
             let mut box_mask: u16 = 0;
             let mut found_any = false;
 
@@ -109,8 +105,8 @@ impl LockedCandidates {
                 }
             }
 
-            // Step 3: If candidate appears in exactly one box within this column,
-            // eliminate it from other cells in that box outside this column
+            // If candidate appears in exactly one box within this column,
+            // eliminate it from other cells in that box outside this column.
             if found_any && box_mask.count_ones() == 1 {
                 let box_idx = box_mask.trailing_zeros() as usize;
                 let start_row = (box_idx / 3) * 3;
@@ -148,11 +144,9 @@ impl LockedCandidates {
         let start_row = (box_idx / 3) * 3;
         let start_col = (box_idx % 3) * 3;
 
-        // Step 1: Check each candidate digit 1..=9
         for candidate in 1..=9 {
             let candidate_bit = 1 << (candidate - 1);
 
-            // Step 2: Track which rows and columns in this box contain the candidate
             let mut row_mask: u16 = 0;
             let mut col_mask: u16 = 0;
             let mut found_any = false;
@@ -174,8 +168,8 @@ impl LockedCandidates {
                 continue;
             }
 
-            // Step 3: If all candidates in this box are confined to a single row,
-            // eliminate from other cells in that row outside this box
+            // If all candidates in this box are confined to a single row,
+            // eliminate from other cells in that row outside this box.
             if row_mask.count_ones() == 1 {
                 let row = row_mask.trailing_zeros() as usize;
 
@@ -190,8 +184,8 @@ impl LockedCandidates {
                 }
             }
 
-            // Step 4: If all candidates in this box are confined to a single column,
-            // eliminate from other cells in that column outside this box
+            // If all candidates in this box are confined to a single column,
+            // eliminate from other cells in that column outside this box.
             if col_mask.count_ones() == 1 {
                 let col = col_mask.trailing_zeros() as usize;
 
@@ -218,19 +212,16 @@ impl TechniqueRule for LockedCandidates {
     fn apply(&self, prop: &mut TechniquePropagator, path: &mut SolvePath) -> bool {
         let mut overall_eliminations_made = false;
 
-        // Step 1: Check rows for Claiming (Box-Line Reduction)
         for row in 0..9 {
             overall_eliminations_made |=
                 Self::process_row_for_locked_candidates(prop, row, path, self.flags());
         }
 
-        // Step 2: Check columns for Claiming (Box-Line Reduction)
         for col in 0..9 {
             overall_eliminations_made |=
                 Self::process_col_for_locked_candidates(prop, col, path, self.flags());
         }
 
-        // Step 3: Check boxes for Pointing pairs and triples
         for box_idx in 0..9 {
             overall_eliminations_made |=
                 Self::process_box_for_locked_candidates(prop, box_idx, path, self.flags());
@@ -291,7 +282,6 @@ mod tests {
             );
         }
 
-        // Verify that initial clues were not altered
         let original = crate::core::Board::try_from(s).unwrap();
         for r in 0..9 {
             for c in 0..9 {

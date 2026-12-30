@@ -380,10 +380,8 @@ mod tests {
 
     #[test]
     fn test_solve_any_str_unsolvable() {
-        // Invalid puzzle with conflicts (81 ones)
         let puzzle = "1".repeat(81);
         let result = solve_any_str(&puzzle);
-        // All 1s creates a conflict, so it's invalid and returns an error
         assert_eq!(result, Err(RustokuError::DuplicateValues));
     }
 
@@ -453,9 +451,7 @@ mod tests {
         let grid = result.unwrap();
         assert_eq!(grid.len(), 9);
         assert_eq!(grid[0].len(), 9);
-        // First cell is 4, so empty candidates
         assert!(grid[0][0].is_empty());
-        // Some empty cell should have candidates
         assert!(!grid[0][1].is_empty());
     }
 
@@ -465,7 +461,6 @@ mod tests {
         assert!(result.is_ok());
         let board = result.unwrap();
         assert_eq!(board.len(), 81);
-        // Should be solvable
         assert!(solve_any_str(&board).unwrap().is_some());
     }
 

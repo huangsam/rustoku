@@ -27,7 +27,6 @@ impl NakedTriples {
     ) -> bool {
         let mut eliminations_made = false;
 
-        // Step 1: Find all empty cells with 2 or 3 candidates
         let mut eligible_cells: Vec<(usize, usize, u16)> = Vec::new();
         for &(r, c) in unit_cells {
             if prop.board.is_empty(r, c) {
@@ -43,7 +42,6 @@ impl NakedTriples {
             return false;
         }
 
-        // Step 2: Check all 3-cell combinations for a candidate union of size 3
         for i in 0..eligible_cells.len() {
             for j in (i + 1)..eligible_cells.len() {
                 for k in (j + 1)..eligible_cells.len() {
@@ -53,7 +51,6 @@ impl NakedTriples {
 
                     let union_mask = mask1 | mask2 | mask3;
 
-                    // Step 3: If the union contains exactly 3 candidates, eliminate from other cells
                     if union_mask.count_ones() == 3 {
                         let triple_cells = [(r1, c1), (r2, c2), (r3, c3)];
 
@@ -84,7 +81,6 @@ impl TechniqueRule for NakedTriples {
     fn apply(&self, prop: &mut TechniquePropagator, path: &mut SolvePath) -> bool {
         let mut overall_eliminations_made = false;
 
-        // Step 1: Process rows for naked triples
         for i in 0..9 {
             let cells = units::row_cells(i);
             if Self::process_unit_for_naked_triples(prop, &cells, path, self.flags()) {
@@ -92,7 +88,6 @@ impl TechniqueRule for NakedTriples {
             }
         }
 
-        // Step 2: Process columns for naked triples
         for i in 0..9 {
             let cells = units::col_cells(i);
             if Self::process_unit_for_naked_triples(prop, &cells, path, self.flags()) {
@@ -100,7 +95,6 @@ impl TechniqueRule for NakedTriples {
             }
         }
 
-        // Step 3: Process 3x3 boxes for naked triples
         for i in 0..9 {
             let cells = units::box_cells(i);
             if Self::process_unit_for_naked_triples(prop, &cells, path, self.flags()) {
@@ -161,7 +155,6 @@ mod tests {
             );
         }
 
-        // Verify that initial clues were not altered
         let original = crate::core::Board::try_from(s).unwrap();
         for r in 0..9 {
             for c in 0..9 {

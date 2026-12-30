@@ -165,15 +165,15 @@ mod tests {
         let mut masks = Masks::new();
         masks.add_number(0, 0, 1);
         let initial_row_0 = masks.row_masks[0];
-        masks.add_number(0, 0, 1); // Adding again
+        masks.add_number(0, 0, 1);
         assert_eq!(masks.row_masks[0], initial_row_0);
     }
 
     #[test]
     fn test_remove_number_single_value_from_cell() {
         let mut masks = Masks::new();
-        masks.add_number(0, 0, 1); // Add 1
-        masks.remove_number(0, 0, 1); // Remove 1
+        masks.add_number(0, 0, 1);
+        masks.remove_number(0, 0, 1);
         assert_eq!(masks.row_masks[0], 0);
         assert_eq!(masks.col_masks[0], 0);
         assert_eq!(masks.box_masks[0], 0);
@@ -185,10 +185,10 @@ mod tests {
         masks.add_number(0, 0, 1);
         masks.add_number(0, 1, 5);
         masks.remove_number(0, 0, 1);
-        assert_eq!(masks.row_masks[0], bit(5)); // Only 5 should remain in row 0
-        assert_eq!(masks.col_masks[0], 0); // Col 0 should be clear
-        assert_eq!(masks.col_masks[1], bit(5)); // Col 1 should still have 5
-        assert_eq!(masks.box_masks[0], bit(5)); // Box 0 should only have 5
+        assert_eq!(masks.row_masks[0], bit(5));
+        assert_eq!(masks.col_masks[0], 0);
+        assert_eq!(masks.col_masks[1], bit(5));
+        assert_eq!(masks.box_masks[0], bit(5));
     }
 
     #[test]
@@ -196,60 +196,60 @@ mod tests {
         let mut masks = Masks::new();
         masks.add_number(0, 0, 1);
         let initial_row_0 = masks.row_masks[0];
-        masks.remove_number(0, 0, 3); // Remove 3 (not present)
+        masks.remove_number(0, 0, 3);
         assert_eq!(masks.row_masks[0], initial_row_0);
     }
 
     #[test]
     fn test_is_safe_on_empty_board_always_true() {
         let masks = Masks::new();
-        assert!(masks.is_safe(0, 0, 1)); // 1 should be safe anywhere
-        assert!(masks.is_safe(8, 8, 9)); // 9 should be safe anywhere
+        assert!(masks.is_safe(0, 0, 1));
+        assert!(masks.is_safe(8, 8, 9));
     }
 
     #[test]
     fn test_is_safe_conflict_in_row() {
         let mut masks = Masks::new();
-        masks.add_number(0, 0, 1); // Place 1 at (0,0)
-        assert!(!masks.is_safe(0, 1, 1)); // 1 should not be safe in same row
-        assert!(masks.is_safe(0, 1, 2)); // 2 should be safe in same row
+        masks.add_number(0, 0, 1);
+        assert!(!masks.is_safe(0, 1, 1));
+        assert!(masks.is_safe(0, 1, 2));
     }
 
     #[test]
     fn test_is_safe_conflict_in_column() {
         let mut masks = Masks::new();
-        masks.add_number(0, 0, 1); // Place 1 at (0,0)
-        assert!(!masks.is_safe(1, 0, 1)); // 1 should not be safe in same col
-        assert!(masks.is_safe(1, 0, 2)); // 2 should be safe in same col
+        masks.add_number(0, 0, 1);
+        assert!(!masks.is_safe(1, 0, 1));
+        assert!(masks.is_safe(1, 0, 2));
     }
 
     #[test]
     fn test_is_safe_conflict_in_box() {
         let mut masks = Masks::new();
-        masks.add_number(1, 1, 1); // Place 1 at (1,1) in box 0
-        assert!(!masks.is_safe(0, 0, 1)); // 1 should not be safe in same box
-        assert!(masks.is_safe(0, 0, 2)); // 2 should be safe in same box
+        masks.add_number(1, 1, 1);
+        assert!(!masks.is_safe(0, 0, 1));
+        assert!(masks.is_safe(0, 0, 2));
     }
 
     #[test]
     fn test_is_safe_conflict_with_current_cell_value() {
         let mut masks = Masks::new();
         masks.add_number(0, 0, 1);
-        assert!(!masks.is_safe(0, 0, 1)); // Should not be safe to place 1 where 1 already is
-        assert!(masks.is_safe(0, 0, 2)); // Should be safe for other numbers
+        assert!(!masks.is_safe(0, 0, 1));
+        assert!(masks.is_safe(0, 0, 2));
     }
 
     #[test]
     fn test_compute_candidates_empty_cell_all_available() {
         let masks = Masks::new();
         let candidates = masks.compute_candidates_mask_for_cell(0, 0);
-        assert_eq!(candidates, 0x1FF); // All 9 bits should be set
+        assert_eq!(candidates, 0x1FF);
     }
 
     #[test]
     fn test_compute_candidates_row_has_1_to_8_only_9_available() {
         let mut masks = Masks::new();
-        masks.row_masks[0] = bits(&[1, 2, 3, 4, 5, 6, 7, 8]); // Directly set mask
+        masks.row_masks[0] = bits(&[1, 2, 3, 4, 5, 6, 7, 8]);
         let candidates = masks.compute_candidates_mask_for_cell(0, 0);
         assert_eq!(candidates, bit(9));
     }
@@ -257,7 +257,7 @@ mod tests {
     #[test]
     fn test_compute_candidates_col_has_1_to_8_only_9_available() {
         let mut masks = Masks::new();
-        masks.col_masks[0] = bits(&[1, 2, 3, 4, 5, 6, 7, 8]); // Directly set mask
+        masks.col_masks[0] = bits(&[1, 2, 3, 4, 5, 6, 7, 8]);
         let candidates = masks.compute_candidates_mask_for_cell(0, 0);
         assert_eq!(candidates, bit(9));
     }
@@ -265,7 +265,7 @@ mod tests {
     #[test]
     fn test_compute_candidates_box_has_1_to_8_only_9_available() {
         let mut masks = Masks::new();
-        masks.box_masks[Masks::get_box_idx(1, 1)] = bits(&[1, 2, 3, 4, 5, 6, 7, 8]); // Directly set mask for box 0
+        masks.box_masks[Masks::get_box_idx(1, 1)] = bits(&[1, 2, 3, 4, 5, 6, 7, 8]);
         let candidates = masks.compute_candidates_mask_for_cell(1, 1);
         assert_eq!(candidates, bit(9));
     }
@@ -273,22 +273,19 @@ mod tests {
     #[test]
     fn test_compute_candidates_mixed_restrictions() {
         let mut masks = Masks::new();
-        // Row 0 has 1, 2
         masks.row_masks[0] = bits(&[1, 2]);
-        // Col 0 has 3, 4
         masks.col_masks[0] = bits(&[3, 4]);
-        // Box 0 (for 0,0) has 5, 6
         masks.box_masks[0] = bits(&[5, 6]);
 
         let candidates = masks.compute_candidates_mask_for_cell(0, 0);
-        assert_eq!(candidates, bits(&[7, 8, 9])); // Should be 7, 8, 9
+        assert_eq!(candidates, bits(&[7, 8, 9]));
     }
 
     #[test]
     fn test_compute_candidates_no_candidates_left() {
         let mut masks = Masks::new();
-        masks.row_masks[0] = 0x1FF; // All 1-9 used in row
+        masks.row_masks[0] = 0x1FF;
         let candidates = masks.compute_candidates_mask_for_cell(0, 0);
-        assert_eq!(candidates, 0); // No candidates
+        assert_eq!(candidates, 0);
     }
 }

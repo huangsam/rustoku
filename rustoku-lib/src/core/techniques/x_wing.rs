@@ -24,7 +24,6 @@ impl XWing {
         path: &mut SolvePath,
         flags: crate::core::TechniqueFlags,
     ) -> bool {
-        // Step 1: Collect all rows where the candidate appears in exactly 2 cells
         let rows_with_two = units::find_units_with_n_candidates(
             candidate_bit,
             2,
@@ -35,7 +34,6 @@ impl XWing {
 
         let mut eliminations_made = false;
 
-        // Step 2: Compare each pair of candidate rows to find matching column pairs
         for i in 0..rows_with_two.len() {
             for j in (i + 1)..rows_with_two.len() {
                 let (r1, ref cols1) = rows_with_two[i];
@@ -45,7 +43,7 @@ impl XWing {
                     let c1 = cols1[0];
                     let c2 = cols1[1];
 
-                    // Step 3: By the pigeonhole principle, candidate X is locked into the 4 intersection
+                    // By the pigeonhole principle, candidate X is locked into the 4 intersection
                     // cells (r1/r2 x c1/c2). Eliminate candidate X from cover columns c1 and c2 in all other rows.
                     eliminations_made |= Self::eliminate_from_columns_excluding_rows(
                         prop,
@@ -70,7 +68,6 @@ impl XWing {
         path: &mut SolvePath,
         flags: crate::core::TechniqueFlags,
     ) -> bool {
-        // Step 1: Collect all columns where the candidate appears in exactly 2 cells
         let cols_with_two = units::find_units_with_n_candidates(
             candidate_bit,
             2,
@@ -81,7 +78,6 @@ impl XWing {
 
         let mut eliminations_made = false;
 
-        // Step 2: Compare each pair of candidate columns to find matching row pairs
         for i in 0..cols_with_two.len() {
             for j in (i + 1)..cols_with_two.len() {
                 let (c1, ref rows1) = cols_with_two[i];
@@ -91,7 +87,7 @@ impl XWing {
                     let r1 = rows1[0];
                     let r2 = rows1[1];
 
-                    // Step 3: By the pigeonhole principle, candidate X is locked into the 4 intersection
+                    // By the pigeonhole principle, candidate X is locked into the 4 intersection
                     // cells (r1/r2 x c1/c2). Eliminate candidate X from cover rows r1 and r2 in all other columns.
                     eliminations_made |= Self::eliminate_from_rows_excluding_columns(
                         prop,
@@ -231,7 +227,6 @@ mod tests {
             );
         }
 
-        // Verify that initial clues were not altered
         let original = crate::core::Board::try_from(s).unwrap();
         for r in 0..9 {
             for c in 0..9 {

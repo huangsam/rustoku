@@ -29,7 +29,6 @@ impl NakedPairs {
         let mut eliminations_made = false;
         let mut two_cand_cells: Vec<(usize, usize, u16)> = Vec::new();
 
-        // Step 1: Collect all empty cells in the unit that have exactly 2 candidates
         for &(r, c) in unit_cells {
             if prop.board.is_empty(r, c) {
                 let cand_mask = prop.candidates.get(r, c);
@@ -43,13 +42,11 @@ impl NakedPairs {
             return false;
         }
 
-        // Step 2: Check each pairwise combination of 2-candidate cells
         for i in 0..two_cand_cells.len() {
             for j in (i + 1)..two_cand_cells.len() {
                 let (r1, c1, mask1) = two_cand_cells[i];
                 let (r2, c2, mask2) = two_cand_cells[j];
 
-                // Step 3: When two cells share the exact same two candidates, eliminate from other cells
                 if mask1 == mask2 {
                     let pair_cand_mask = mask1;
 
@@ -107,7 +104,6 @@ impl TechniqueRule for NakedPairs {
     fn apply(&self, prop: &mut TechniquePropagator, path: &mut SolvePath) -> bool {
         let mut overall_eliminations_made = false;
 
-        // Step 1: Process rows for naked pairs
         for i in 0..9 {
             let cells = units::row_cells(i);
             if Self::process_unit_for_naked_pairs(prop, &cells, path, self.flags()) {
@@ -115,7 +111,6 @@ impl TechniqueRule for NakedPairs {
             }
         }
 
-        // Step 2: Process columns for naked pairs
         for i in 0..9 {
             let cells = units::col_cells(i);
             if Self::process_unit_for_naked_pairs(prop, &cells, path, self.flags()) {
@@ -123,7 +118,6 @@ impl TechniqueRule for NakedPairs {
             }
         }
 
-        // Step 3: Process 3x3 boxes for naked pairs
         for i in 0..9 {
             let cells = units::box_cells(i);
             if Self::process_unit_for_naked_pairs(prop, &cells, path, self.flags()) {
@@ -184,7 +178,6 @@ mod tests {
             );
         }
 
-        // Verify that initial clues were not altered
         let original = crate::core::Board::try_from(s).unwrap();
         for r in 0..9 {
             for c in 0..9 {

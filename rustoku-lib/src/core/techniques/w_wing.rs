@@ -34,13 +34,11 @@ impl WWing {
     ) -> bool {
         let mut eliminations_made = false;
 
-        // Step 1: Collect all bivalue cells
         let bivalue_cells = Self::get_bivalue_cells(prop);
         if bivalue_cells.len() < 2 {
             return false;
         }
 
-        // Step 2: Iterate through pairs of identical bivalue cells {X, Y}
         for (i, &(r1, c1, mask1)) in bivalue_cells.iter().enumerate() {
             for &(r2, c2, mask2) in bivalue_cells.iter().skip(i + 1) {
                 if mask1 != mask2 {
@@ -59,7 +57,6 @@ impl WWing {
                 let x_val = candidates[0];
                 let y_val = candidates[1];
 
-                // Step 3: Test each candidate as the strong link "bridge"
                 eliminations_made |=
                     Self::check_pincer_pair(prop, (r1, c1), (r2, c2), x_val, y_val, flags, path);
                 eliminations_made |=
@@ -281,7 +278,6 @@ mod tests {
             );
         }
 
-        // Verify that initial clues were not altered
         let original = crate::core::Board::try_from(s).unwrap();
         for r in 0..9 {
             for c in 0..9 {

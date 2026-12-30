@@ -37,12 +37,10 @@ impl Skyscraper {
         path: &mut SolvePath,
         flags: crate::core::TechniqueFlags,
     ) -> bool {
-        // Step 1: Collect all rows containing exactly 2 candidates
         let eligible_rows = Self::find_eligible_units(prop, candidate_bit, units::UnitType::Row);
 
         let mut eliminations_made = false;
 
-        // Step 2: Compare each pair of rows to find those sharing exactly 1 column (the base)
         for i in 0..eligible_rows.len() {
             for j in (i + 1)..eligible_rows.len() {
                 let (r1, ref cols1) = eligible_rows[i];
@@ -57,12 +55,10 @@ impl Skyscraper {
 
                 if shared_cols.len() == 1 {
                     let shared_col = shared_cols[0];
-                    // Step 3: Identify the two non-shared column positions (the roof cells)
                     let roof_col1 = cols1.iter().find(|&&c| c != shared_col);
                     let roof_col2 = cols2.iter().find(|&&c| c != shared_col);
 
                     if let (Some(roof_col1), Some(roof_col2)) = (roof_col1, roof_col2) {
-                        // Step 4: Eliminate candidate from any cell seeing BOTH roof cells
                         for r in 0..9 {
                             for c in 0..9 {
                                 if (r == r1 && c == *roof_col1) || (r == r2 && c == *roof_col2) {
@@ -93,12 +89,10 @@ impl Skyscraper {
         path: &mut SolvePath,
         flags: crate::core::TechniqueFlags,
     ) -> bool {
-        // Step 1: Collect all columns containing exactly 2 candidates
         let eligible_cols = Self::find_eligible_units(prop, candidate_bit, units::UnitType::Column);
 
         let mut eliminations_made = false;
 
-        // Step 2: Compare each pair of columns to find those sharing exactly 1 row (the base)
         for i in 0..eligible_cols.len() {
             for j in (i + 1)..eligible_cols.len() {
                 let (c1, ref rows1) = eligible_cols[i];
@@ -113,12 +107,10 @@ impl Skyscraper {
 
                 if shared_rows.len() == 1 {
                     let shared_row = shared_rows[0];
-                    // Step 3: Identify the two non-shared row positions (the roof cells)
                     let roof_row1 = rows1.iter().find(|&&r| r != shared_row);
                     let roof_row2 = rows2.iter().find(|&&r| r != shared_row);
 
                     if let (Some(roof_row1), Some(roof_row2)) = (roof_row1, roof_row2) {
-                        // Step 4: Eliminate candidate from any cell seeing BOTH roof cells
                         for r in 0..9 {
                             for c in 0..9 {
                                 if (r == *roof_row1 && c == c1) || (r == *roof_row2 && c == c2) {
@@ -240,7 +232,6 @@ mod tests {
             );
         }
 
-        // Verify that initial clues were not altered
         let original = crate::core::Board::try_from(s).unwrap();
         for r in 0..9 {
             for c in 0..9 {

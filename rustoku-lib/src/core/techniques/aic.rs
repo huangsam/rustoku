@@ -292,7 +292,6 @@ impl AlternatingInferenceChain {
 impl TechniqueRule for AlternatingInferenceChain {
     /// Applies the AIC technique by performing breadth-first search from every candidate.
     fn apply(&self, prop: &mut TechniquePropagator, path: &mut SolvePath) -> bool {
-        // Step 1: Collect all candidate nodes as potential chain starting points
         let mut starts = Vec::new();
         for r in 0..9 {
             for c in 0..9 {
@@ -307,7 +306,6 @@ impl TechniqueRule for AlternatingInferenceChain {
 
         let max_depth = 14; // Bounded search depth to ensure fast execution
 
-        // Step 2: Perform BFS search starting from each candidate node
         for start in starts {
             let mut queue = VecDeque::new();
             queue.push_back(ChainPath {
@@ -329,7 +327,6 @@ impl TechniqueRule for AlternatingInferenceChain {
                 let next_nodes =
                     AlternatingInferenceChain::find_next_nodes(prop, current_node, need_strong);
 
-                // Step 3: Explore valid link extensions
                 for next in next_nodes {
                     // Prevent cycles (do not revisit nodes already present in this chain)
                     if current_path.nodes.contains(&next) {
@@ -344,7 +341,7 @@ impl TechniqueRule for AlternatingInferenceChain {
                         LinkType::Weak
                     };
 
-                    // Step 4: When a strong link completes an even-length chain of length >= 4,
+                    // When a strong link completes an even-length chain of length >= 4,
                     // test for candidate eliminations.
                     if new_path.last_link == LinkType::Strong
                         && new_path.nodes.len() >= 4

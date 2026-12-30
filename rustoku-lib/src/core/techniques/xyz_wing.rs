@@ -37,7 +37,6 @@ impl XyzWing {
         path: &mut SolvePath,
         flags: crate::core::TechniqueFlags,
     ) -> bool {
-        // Step 1: Collect all trivalue cells (pivot candidates) and bivalue cells (pincer candidates)
         let mut trivalue = Vec::new();
         let mut bivalue = Vec::new();
 
@@ -57,7 +56,6 @@ impl XyzWing {
 
         let mut eliminations_made = false;
 
-        // Step 2: For each trivalue pivot {X, Y, Z}, find bivalue cells whose candidates are a strict subset
         for &(pr, pc, pmask) in &trivalue {
             let mut pincers = Vec::new();
             for &(br, bc, bmask) in &bivalue {
@@ -70,7 +68,6 @@ impl XyzWing {
                 }
             }
 
-            // Step 3: Test all pairs of pincers (p1, p2)
             for i in 0..pincers.len() {
                 for j in (i + 1)..pincers.len() {
                     let (p1r, p1c, p1mask) = pincers[i];
@@ -88,7 +85,6 @@ impl XyzWing {
                     }
                     let z_bit = shared;
 
-                    // Step 4: Eliminate Z from all cells that see ALL THREE: pivot and both pincers
                     eliminations_made |= Self::eliminate_z_from_common_peers(
                         prop,
                         (pr, pc),
@@ -190,7 +186,6 @@ mod tests {
             "XYZ-Wing should produce at least one candidate elimination"
         );
 
-        // Verify that initial clues were not altered
         let original = crate::core::Board::try_from(s).unwrap();
         for r in 0..9 {
             for c in 0..9 {

@@ -2,10 +2,7 @@ use assert_cmd::prelude::*;
 use rustoku_lib::RustokuError;
 use std::process::Command;
 
-/// Helper function to get the path to our compiled binary
 fn get_rustoku_bin() -> Command {
-    // This assumes our binary is named 'rustoku' and is in target/debug or target/release
-    // We'll use cargo's `env!("CARGO_BIN_EXE_rustoku-cli")` for robustness
     Command::new(env!("CARGO_BIN_EXE_rustoku-cli"))
 }
 
@@ -14,8 +11,8 @@ fn test_version_command() {
     get_rustoku_bin()
         .arg("-V")
         .assert()
-        .success() // Assert that the command exited successfully
-        .stdout(predicates::str::starts_with("rustoku-cli ")); // Assert stdout starts with "rustoku "
+        .success()
+        .stdout(predicates::str::starts_with("rustoku-cli "));
 }
 
 #[test]
@@ -44,7 +41,7 @@ fn test_generate_custom_clues() {
         .arg("--clues")
         .arg("25")
         .assert()
-        .success(); // This should have the same output as the default
+        .success();
 }
 
 #[test]
@@ -76,9 +73,9 @@ fn test_solve_any_invalid_puzzle() {
     get_rustoku_bin()
         .arg("solve")
         .arg("any")
-        .arg("short") // Invalid length
+        .arg("short")
         .assert()
-        .failure() // Expect the command to fail
+        .failure()
         .stderr(predicates::str::contains(
             RustokuError::InvalidInputLength.to_string(),
         ));
@@ -109,7 +106,7 @@ fn test_check_correct_solution() {
 fn test_check_incorrect_solution() {
     get_rustoku_bin()
         .arg("check")
-        .arg("295743861431865927876192543387459216612387495549216738763524189154938672928671350") // Last digit changed to 0
+        .arg("295743861431865927876192543387459216612387495549216738763524189154938672928671350")
         .assert()
         .success()
         .stdout(predicates::str::contains("Puzzle is not solved correctly"));
@@ -122,8 +119,8 @@ fn test_show_puzzle() {
         .arg("900507400007080000830401006402000300090000065000050080200908000080074000700210803")
         .assert()
         .success()
-        .stdout(predicates::str::contains("9005")) // Board start
-        .stdout(predicates::str::contains("0803")); // Board end
+        .stdout(predicates::str::contains("9005"))
+        .stdout(predicates::str::contains("0803"));
 }
 
 #[test]

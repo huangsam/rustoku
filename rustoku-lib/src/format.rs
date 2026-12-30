@@ -1,7 +1,6 @@
 use crate::core::{Board, Solution, SolvePath, SolveStep, TechniqueFlags};
 use std::fmt;
 
-/// Formats the solution into a human-readable string representation.
 impl fmt::Display for Solution {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
         writeln!(f, "{}", self.board)?;
@@ -10,7 +9,6 @@ impl fmt::Display for Solution {
     }
 }
 
-/// Formats the board into a human-readable string representation.
 impl fmt::Display for Board {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
         writeln!(f, "{}", format_grid(self).join("\n"))?;
@@ -19,7 +17,6 @@ impl fmt::Display for Board {
     }
 }
 
-/// Formats the technique mask into a human-readable string representation.
 impl fmt::Display for TechniqueFlags {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         if self.is_empty() {
@@ -87,7 +84,6 @@ impl fmt::Display for TechniqueFlags {
     }
 }
 
-/// Formats the solve path into a human-readable string representation.
 impl fmt::Display for SolvePath {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
         let formatted_lines = format_solve_path(self, 5);
@@ -95,7 +91,6 @@ impl fmt::Display for SolvePath {
     }
 }
 
-/// Formats the solve step into a human-readable string representation.
 impl fmt::Display for SolveStep {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
@@ -141,7 +136,6 @@ impl fmt::Display for SolveStep {
     }
 }
 
-/// Formats a u32 bitmask showing binary representation (helper for diagnostics).
 fn bin(x: u32) -> u32 {
     x
 }
@@ -155,23 +149,23 @@ pub(crate) fn format_grid(board: &Board) -> Vec<String> {
     let mut grid = Vec::new();
     let horizontal_line = "+-------+-------+-------+";
 
-    grid.push(horizontal_line.to_string()); // Top line
+    grid.push(horizontal_line.to_string());
 
     for (r, row) in board.cells.iter().enumerate().take(9) {
-        let mut line = String::from("|"); // Start of the row
+        let mut line = String::from("|");
         for (c, &cell) in row.iter().enumerate().take(9) {
             match cell {
-                0 => line.push_str(" ."), // Empty cell, two spaces for alignment
-                n => line.push_str(&format!(" {n}")), // Number, two spaces for alignment
+                0 => line.push_str(" ."),
+                n => line.push_str(&format!(" {n}")),
             }
             if (c + 1) % 3 == 0 {
-                line.push_str(" |"); // Vertical separator after every 3rd column
+                line.push_str(" |");
             }
         }
-        grid.push(line); // Add the row to the grid
+        grid.push(line);
 
         if (r + 1) % 3 == 0 {
-            grid.push(horizontal_line.to_string()); // Horizontal separator after every 3rd row
+            grid.push(horizontal_line.to_string());
         }
     }
 
@@ -205,8 +199,7 @@ pub fn format_line(board: &Board) -> String {
 
 /// Formats a path of moves in the Sudoku solving process into a vector of strings.
 ///
-/// This function takes a `SolvePath` struct and formats its moves into a compact multi-step format.
-/// Each line shows exactly 3 steps with diagnostic metadata for efficient overview.
+/// Each line shows 1 step with diagnostic metadata, grouped by technique.
 pub(crate) fn format_solve_path(solve_path: &SolvePath, _chunk_size: usize) -> Vec<String> {
     if solve_path.steps.is_empty() {
         return vec!["(No moves recorded)".to_string()];
@@ -227,12 +220,9 @@ pub(crate) fn format_solve_path(solve_path: &SolvePath, _chunk_size: usize) -> V
         let technique_name = format!("{} ({})", flags, difficulty);
 
         if current_technique.as_ref() != Some(&technique_name) {
-            // Flush previous technique's moves
             if let Some(tech) = current_technique {
                 result.push(format!("{tech}:"));
-                // Use 1 step per line for maximum clarity and learning
                 for chunk in current_moves.chunks(1) {
-                    // Format with padding: each step gets 5 chars width for neat alignment
                     let formatted_chunk: Vec<String> =
                         chunk.iter().map(|s| format!("{:<7}", s)).collect();
                     result.push(format!("  {}", formatted_chunk.join("")));
@@ -242,7 +232,6 @@ pub(crate) fn format_solve_path(solve_path: &SolvePath, _chunk_size: usize) -> V
             current_technique = Some(technique_name);
         }
 
-        // Format as compact step with readable labels
         let step_str = match step {
             SolveStep::Placement {
                 row,
@@ -292,7 +281,6 @@ pub(crate) fn format_solve_path(solve_path: &SolvePath, _chunk_size: usize) -> V
         current_moves.push(step_str);
     }
 
-    // Flush final technique
     if let Some(tech) = current_technique {
         result.push(format!("{tech}:"));
         for chunk in current_moves.chunks(1) {
@@ -423,7 +411,7 @@ mod tests {
 
     #[test]
     fn test_empty_path() {
-        let solve_path = SolvePath { steps: Vec::new() }; // Create an empty SolvePath
+        let solve_path = SolvePath { steps: Vec::new() };
         let expected = vec!["(No moves recorded)"];
         assert_eq!(format_solve_path(&solve_path, 5), expected);
     }
@@ -476,7 +464,6 @@ mod tests {
 
         let formatted = format_solve_path(&solve_path, 3);
         assert_eq!(formatted[0], "Naked Singles (Easy):");
-        // Each step should be on its own line
         assert!(formatted[1].contains("#1 R1C1=1"));
         assert!(formatted[2].contains("#2 R1C2=2"));
         assert!(formatted[3].contains("#3 R1C3=3"));

@@ -50,16 +50,13 @@ impl Solutions {
         let mut path = SolvePath::default();
         let mut finished = false;
 
-        // 1. Initial Constraint Propagation Pass
-        // Run deterministic techniques once. If a contradiction is detected, terminate immediately.
+        // Run deterministic techniques once; terminate immediately on contradiction.
         if !solver.techniques_make_valid_changes(&mut path) {
             finished = true;
         }
 
         let mut stack = Vec::new();
         if !finished {
-            // 2. Initialize the Root Frame
-            // Find the most constrained variable (MRV) on the board to form the root of the DFS stack.
             if let Some((r, c)) = solver.find_next_empty_cell() {
                 let mask = solver.candidates.get(r, c);
                 let nums = CandidateList::from_mask(mask);
@@ -98,7 +95,6 @@ impl Iterator for Solutions {
         }
 
         loop {
-            // 1. Stack Empty State: Check whether the board is already solved or needs a root frame
             if self.stack.is_empty() {
                 if let Some((r, c)) = self.solver.find_next_empty_cell() {
                     let mask = self.solver.candidates.get(r, c);
@@ -112,7 +108,6 @@ impl Iterator for Solutions {
                     });
                     continue;
                 } else {
-                    // No empty cells remain -> current board configuration is a valid solution
                     let sol = Solution {
                         board: self.solver.board,
                         solve_path: self.path.clone(),
@@ -126,13 +121,11 @@ impl Iterator for Solutions {
             let last_idx = self.stack.len() - 1;
             let frame = &mut self.stack[last_idx];
 
-            // 2. Undo any previous placement at this frame before proceeding
             if let Some(num) = frame.placed.take() {
                 self.solver.remove_number(frame.r, frame.c, num);
                 self.path.steps.pop();
             }
 
-            // 3. Candidate Exhaustion & Backtracking
             if frame.idx >= frame.nums.len as usize {
                 self.stack.pop();
                 if self.stack.is_empty() {
@@ -142,12 +135,10 @@ impl Iterator for Solutions {
                 continue;
             }
 
-            // 4. Evaluate Next Candidate Digit
             let num = frame.nums.digits[frame.idx];
             frame.idx += 1;
 
             if self.solver.masks.is_safe(frame.r, frame.c, num) {
-                // Forward move: place digit and record placement step
                 self.solver.place_number(frame.r, frame.c, num);
                 let step_number = self.path.steps.len() as u32;
                 self.path.steps.push(SolveStep::Placement {
@@ -162,9 +153,7 @@ impl Iterator for Solutions {
                 });
                 frame.placed = Some(num);
 
-                // 5. Branch Descent or Goal Reached
                 if let Some((nr, nc)) = self.solver.find_next_empty_cell() {
-                    // Empty cells remain: push new child frame for the next MRV cell and descend
                     let mask = self.solver.candidates.get(nr, nc);
                     let nums2 = CandidateList::from_mask(mask);
                     self.stack.push(Frame {
@@ -176,7 +165,6 @@ impl Iterator for Solutions {
                     });
                     continue;
                 } else {
-                    // Goal reached: all 81 cells filled. Capture the solution.
                     let solution = Solution {
                         board: self.solver.board,
                         solve_path: self.path.clone(),
@@ -185,7 +173,6 @@ impl Iterator for Solutions {
                     return Some(solution);
                 }
             }
-            // else candidate was not safe; try next candidate in this frame
         }
     }
 }
@@ -212,7 +199,7 @@ mod tests {
             .build()
             .expect("builder build");
 
-        // Using the iterator wrapper (eager compute, lazy yield)
+        // Lazy DFS iterator backed by an explicit stack.
         let mut sols = Solutions::from_solver(solver);
         let first = sols.next();
         assert!(first.is_some());

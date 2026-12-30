@@ -86,6 +86,7 @@ impl Rustoku {
             }
         }
 
+        // Bit (v - 1) is set iff digit v (1..=9) is valid at (r, c): ~(row | col | box) & 0x01FF.
         for r in 0..9 {
             for c in 0..9 {
                 if board.is_empty(r, c) {
@@ -98,7 +99,7 @@ impl Rustoku {
             board,
             masks,
             candidates,
-            techniques: TechniqueFlags::EASY, // Default
+            techniques: TechniqueFlags::EASY,
             max_solutions: 0,
         })
     }
@@ -226,6 +227,7 @@ impl Rustoku {
     pub(super) fn remove_number(&mut self, r: usize, c: usize, num: u8) {
         self.board.set(r, c, 0);
         self.masks.remove_number(r, c, num);
+        // `update_affected_cells` also recalculates candidates for the removed cell.
         self.candidates
             .update_affected_cells(r, c, &self.masks, &self.board);
     }
@@ -695,7 +697,7 @@ mod tests {
         assert_eq!(
             6,
             solutions.len(),
-            "Expected one solution for the six puzzle"
+            "Expected six solutions for the six puzzle"
         );
     }
 

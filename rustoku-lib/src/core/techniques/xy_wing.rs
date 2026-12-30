@@ -52,11 +52,9 @@ impl XYWing {
         path: &mut SolvePath,
         flags: crate::core::TechniqueFlags,
     ) -> bool {
-        // Step 1: Snapshot all bivalue cells up front
         let bivalue = Self::bivalue_cells(prop);
         let mut eliminations_made = false;
 
-        // Step 2: Iterate over each bivalue cell as a potential pivot {X, Y}
         for pivot_idx in 0..bivalue.len() {
             let (pr, pc, pivot_mask) = bivalue[pivot_idx];
 
@@ -64,7 +62,6 @@ impl XYWing {
             let x = pivot_mask & pivot_mask.wrapping_neg(); // lowest set bit
             let y = pivot_mask ^ x; // the remaining bit
 
-            // Step 3: Find wing candidates among bivalue cells that see the pivot
             let mut x_wings: Vec<(usize, usize, u16)> = Vec::new(); // cells with {X, Z}
             let mut y_wings: Vec<(usize, usize, u16)> = Vec::new(); // cells with {Y, Z}
 
@@ -89,7 +86,6 @@ impl XYWing {
                 }
             }
 
-            // Step 4: Test all pairs of (x_wing, y_wing)
             for &(xr, xc, xmask) in &x_wings {
                 for &(yr, yc, ymask) in &y_wings {
                     if xr == yr && xc == yc {
@@ -104,7 +100,6 @@ impl XYWing {
                     }
                     let z_bit = z_from_x;
 
-                    // Step 5: Eliminate Z from all common peers that see both wings
                     eliminations_made |= Self::eliminate_z_from_common_peers(
                         prop,
                         (xr, xc),
@@ -239,7 +234,6 @@ mod tests {
             );
         }
 
-        // Verify that initial clues were not altered
         let original = crate::core::Board::try_from(s).unwrap();
         for r in 0..9 {
             for c in 0..9 {

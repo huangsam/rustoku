@@ -99,22 +99,17 @@ impl Candidates {
         board: &Board,
         placed_num: Option<u8>,
     ) {
-        // 1. Invalidate/update cache for the target cell (r, c)
         if board.is_empty(r, c) {
-            // Removal case: recompute candidates for the now-empty cell
             self.cache[r][c] = masks.compute_candidates_mask_for_cell(r, c);
         } else {
-            // Placement case: filled cells have 0 available candidates
             self.cache[r][c] = 0;
         }
 
-        // 2. Precompute the placed digit's bitmask for fast-path peer filtering
         let num_bit = placed_num.map(|n| 1u16 << (n - 1));
 
-        // 3. Update peer cells in the same row and column
         for i in 0..9 {
             if board.is_empty(r, i) && i != c {
-                // Fast path: skip recomputing if cell did not contain the placed digit
+                // Fast path: skip peers that do not hold the placed digit as a candidate.
                 if let Some(bit) = num_bit
                     && self.cache[r][i] & bit == 0
                 {
@@ -123,7 +118,6 @@ impl Candidates {
                 self.cache[r][i] = masks.compute_candidates_mask_for_cell(r, i);
             }
             if board.is_empty(i, c) && i != r {
-                // Fast path: skip recomputing if cell did not contain the placed digit
                 if let Some(bit) = num_bit
                     && self.cache[i][c] & bit == 0
                 {
@@ -133,9 +127,7 @@ impl Candidates {
             }
         }
 
-        // 4. Update remaining peer cells in the 3x3 box
-        // Skips (cur_r == r) and (cur_c == c) because the 4 peer cells sharing both box and row/column
-        // were already updated in the row/column loop above, avoiding redundant recalculations.
+        // Skips (cur_r == r) and (cur_c == c) because those 4 peers were already updated above.
         let box_idx = Masks::get_box_idx(r, c);
         let start_row = (box_idx / 3) * 3;
         let start_col = (box_idx % 3) * 3;
@@ -143,12 +135,10 @@ impl Candidates {
             for c_offset in 0..3 {
                 let cur_r = start_row + r_offset;
                 let cur_c = start_col + c_offset;
-                // Skip the target cell and peers already updated in the row/column loop
                 if (cur_r == r) || (cur_c == c) {
                     continue;
                 }
                 if board.is_empty(cur_r, cur_c) {
-                    // Fast path: skip recomputing if cell did not contain the placed digit
                     if let Some(bit) = num_bit
                         && self.cache[cur_r][cur_c] & bit == 0
                     {

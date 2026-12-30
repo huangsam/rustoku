@@ -8,22 +8,18 @@ const TWO_PUZZLE: &str =
 const SIX_PUZZLE: &str =
     "295743001431865900876192543387459216612387495549216738763500000000000000000000000";
 
-// Strategy for generating valid Sudoku clue counts (17-81)
 fn clue_count_strategy() -> impl Strategy<Value = usize> {
     17..=81usize
 }
 
-// Strategy for generating valid row/column indices (0-8)
 fn cell_index_strategy() -> impl Strategy<Value = usize> {
     0..9usize
 }
 
-// Strategy for generating valid digit values (1-9)
 fn digit_strategy() -> impl Strategy<Value = u8> {
     1..=9u8
 }
 
-// Strategy for generating valid board characters: '0'-'9', '.', '_'
 fn valid_board_char_strategy() -> impl Strategy<Value = char> {
     prop_oneof![
         Just('0'),
@@ -33,13 +29,11 @@ fn valid_board_char_strategy() -> impl Strategy<Value = char> {
     ]
 }
 
-// Strategy for generating valid 81-character board strings
 fn board_string_81_strategy() -> impl Strategy<Value = String> {
     prop::collection::vec(valid_board_char_strategy(), 81)
         .prop_map(|chars| chars.into_iter().collect())
 }
 
-// Strategy for generating random cell assignments (0 to 35 placements)
 fn sparse_cells_strategy() -> impl Strategy<Value = [[u8; 9]; 9]> {
     prop::collection::vec(
         (
@@ -109,7 +103,6 @@ fn board_has_duplicates(board: &Board) -> bool {
     false
 }
 
-// Helper to count the number of non-zero cells in a board
 fn count_clues(board: &Board) -> usize {
     board
         .iter_cells()
@@ -173,31 +166,25 @@ proptest! {
         c2 in cell_index_strategy(),
         val2 in digit_strategy(),
     ) {
-        // Create a board with two clues
         let mut cells = [[0u8; 9]; 9];
         cells[r1][c1] = val1;
         cells[r2][c2] = val2;
 
         let board = Board::new(cells);
 
-        // Try to solve it - just verify both attempts succeed if a solution exists
         if let Ok(mut solver) = Rustoku::new(board) {
             let solution1 = solver.solve_any();
 
-            // Solve it again to verify consistency
             if let Ok(mut solver2) = Rustoku::new(board) {
                 let solution2 = solver2.solve_any();
 
-                // Both attempts should agree on whether a solution exists
                 prop_assert_eq!(
                     solution1.is_some(),
                     solution2.is_some(),
                     "Both solve attempts should agree on whether a solution exists"
                 );
 
-                // If either found a solution, verify it's a valid sudoku
                 if let Some(sol) = solution1.or(solution2) {
-                    // Verify no empty cells
                     for (r, c) in sol.board.iter_cells() {
                         prop_assert_ne!(
                             sol.board.get(r, c),
@@ -217,7 +204,6 @@ proptest! {
                 if let Some(solution) = solver.solve_any() {
                     let solved = solution.board;
 
-                    // Check all cells are filled (no zeros)
                     for (r, c) in solved.iter_cells() {
                         let cell = solved.get(r, c);
                         prop_assert_ne!(cell, 0, "Solved board should have no empty cells at ({},{})", r, c);
@@ -230,7 +216,6 @@ proptest! {
                         );
                     }
 
-                    // Verify rows have all digits 1-9
                     for r in 0..9 {
                         let mut digits = [false; 10];
                         for c in 0..9 {
@@ -243,7 +228,6 @@ proptest! {
                         );
                     }
 
-                    // Verify columns have all digits 1-9
                     for c in 0..9 {
                         let mut digits = [false; 10];
                         for r in 0..9 {
@@ -256,7 +240,6 @@ proptest! {
                         );
                     }
 
-                    // Verify 3x3 boxes have all digits 1-9
                     for box_row in 0..3 {
                         for box_col in 0..3 {
                             let mut digits = [false; 10];
@@ -294,7 +277,6 @@ proptest! {
 
     #[test]
     fn prop_invalid_clue_counts_return_error(clues in prop::num::usize::ANY) {
-        // Only test invalid clue counts
         if !(17..=81).contains(&clues) {
             let result = generate_board(clues);
             prop_assert_eq!(result, Err(RustokuError::InvalidClueCount));
