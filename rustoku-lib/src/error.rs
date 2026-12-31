@@ -49,7 +49,7 @@ impl fmt::Display for RustokuError {
                 write!(f, "Input string must contain only digits '0'-'9'")
             }
             Self::DuplicateValues => write!(f, "Initial board contains duplicates"),
-            Self::GenerateFailure => write!(f, "Puzzle generation failed "),
+            Self::GenerateFailure => write!(f, "Puzzle generation failed"),
             Self::UnknownDifficulty(diff) => {
                 write!(
                     f,
@@ -86,7 +86,7 @@ mod tests {
         );
         assert_eq!(
             RustokuError::GenerateFailure.to_string(),
-            "Puzzle generation failed "
+            "Puzzle generation failed"
         );
         assert_eq!(
             RustokuError::UnknownDifficulty("nightmare".to_string()).to_string(),
